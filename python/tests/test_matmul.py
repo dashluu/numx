@@ -8,9 +8,34 @@ class TestMatmul:
     def setup_class(cls):
         enable_memory_profile()
 
-    def test_2d_matmul(self):
+    def test_gevv(self):
+        """Test gevv function"""
+        print("gevv:")
+        # Test cases: [(shape1, shape2)]
+        test_cases = [
+            ([12], [12]),
+            ([1], [1]),
+            ([1024], [1024]),
+            ([3196], [3196]),
+            ([197], [197]),
+            ([528], [528]),
+            ([43], [43]),
+        ]
+        for shape1, shape2 in test_cases:
+            print(f"\nTesting shapes: {shape1} @ {shape2}")
+            np_a1 = np.random.randn(*shape1).astype(np.float32)
+            np_a2 = np.random.randn(*shape2).astype(np.float32)
+            nx_a1 = from_numpy(np_a1)
+            nx_a2 = from_numpy(np_a2)
+            nx_a3 = nx_a1 @ nx_a2
+            np_a3 = np_a1 @ np_a2
+            print(nx_a3.item())
+            print(np_a3)
+            assert np.allclose(nx_a3.item(), np_a3, atol=1e-3, rtol=0)
+
+    def test_gemm_2d(self):
         """Test matrix multiplication for 2D arrays"""
-        print("matmul 2d:")
+        print("gemm 2d:")
 
         # Test cases: [(shape1, shape2)]
         test_cases = [
@@ -37,7 +62,7 @@ class TestMatmul:
             assert tuple(nx_a3.view) == np_a3.shape
             assert np.allclose(nx_a3.numpy(), np_a3, atol=1e-3, rtol=0)
 
-    def test_3d_matmul(self):
+    def test_gemm_3d(self):
         """Test matrix multiplication for 3D arrays (batched matmul)"""
         print("\nTesting 3D matrix multiplication:")
 
@@ -73,7 +98,7 @@ class TestMatmul:
             assert tuple(nx_a3.view) == np_a3.shape
             assert np.allclose(nx_a3.numpy(), np_a3, atol=1e-3, rtol=0)
 
-    def test_multidim_matmul(self):
+    def test_multidim_gemm(self):
         """Test multi-dimensional matrix multiplication"""
         print("\nTesting multi-dimensional matrix multiplication:")
 

@@ -1,7 +1,7 @@
 #include "mtl_runner.h"
 
 namespace nx::runtime::metal {
-    void MTLRunner::run_dot_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op) {
+    void MTLRunner::run_gevv_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op) {
         isize numel = l_op->get_data().get_numel();
         OpPtr reshaped_l_op = reshape(detach(l_op), {1, numel});
         OpPtr reshaped_r_op = reshape(detach(r_op), {numel, 1});
@@ -32,7 +32,6 @@ namespace nx::runtime::metal {
         const ShapeView &r_view = r_data.get_view();
         std::string kernel_name;
         isize grid_width, grid_height;
-        MTL::Size grid_size;
 
         if (l_data.get_dtype()->is_float()) {
             // Tiling and faster methods can only be used for floating-point
@@ -40,15 +39,14 @@ namespace nx::runtime::metal {
             // Tiling uses 8x4 tiles
             grid_width = (r_view[1] + 3) / 4;
             grid_height = (l_view[0] + 7) / 8;
-            grid_size = MTL::Size::Make(grid_width, grid_height, 1);
         } else {
             kernel_name = (strided ? "strided_naive_gemm2d_" : "naive_gemm2d_") + l_data.get_dtype()->str();
             grid_width = r_view[1];
             grid_height = l_view[0];
-            grid_size = MTL::Size::Make(grid_width, grid_height, 1);
         }
 
-        MTL::Size threadgroup_size = MTL::Size::Make(s_max_threadgroup_size, 1, 1);
+        auto grid_size = MTL::Size::Make(grid_width, grid_height, 1);
+        auto threadgroup_size = MTL::Size::Make(s_max_threadgroup_size, 1, 1);
         encoder.set_pipeline_state(kernel_name);
         encoder.dispatch_threads(grid_size, threadgroup_size);
         encoder.wait_to_complete();
@@ -79,7 +77,6 @@ namespace nx::runtime::metal {
         const isize batch_size = std::accumulate(l_view.begin(), l_view.end() - 2, 1ll, std::multiplies<isize>());
         std::string kernel_name;
         isize grid_width, grid_height;
-        MTL::Size grid_size;
 
         if (l_data.get_dtype()->is_float()) {
             // Tiling and faster methods can only be used for floating-point
@@ -87,15 +84,14 @@ namespace nx::runtime::metal {
             // Tiling uses 8x4 tiles
             grid_width = (r_view[ndim - 1] + 3) / 4;
             grid_height = (l_view[ndim - 2] + 7) / 8;
-            grid_size = MTL::Size::Make(grid_width, grid_height, batch_size);
         } else {
             kernel_name = (strided ? "strided_naive_gemm3d_" : "naive_gemm3d_") + l_data.get_dtype()->str();
             grid_width = r_view[ndim - 1];
             grid_height = l_view[ndim - 2];
-            grid_size = MTL::Size::Make(grid_width, grid_height, batch_size);
         }
 
-        MTL::Size threadgroup_size = MTL::Size::Make(s_max_threadgroup_size, 1, 1);
+        auto grid_size = MTL::Size::Make(grid_width, grid_height, batch_size);
+        auto threadgroup_size = MTL::Size::Make(s_max_threadgroup_size, 1, 1);
         encoder.set_pipeline_state(kernel_name);
         encoder.dispatch_threads(grid_size, threadgroup_size);
         encoder.wait_to_complete();
@@ -107,7 +103,7 @@ namespace nx::runtime::metal {
 
         switch (l_op->get_data().get_ndim()) {
         case 1:
-            run_dot_kernel(encoder, l_op, r_op, out_op);
+            run_gevv_kernel(encoder, l_op, r_op, out_op);
             break;
         case 2:
             run_gemm2d_kernel(encoder, l_op, r_op, out_op);

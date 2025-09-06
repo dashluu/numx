@@ -135,13 +135,30 @@ namespace nx::primitive {
             throw IncompatDevicesForOp(MatmulOp::s_opname, l_device->str(), r_device->str());
         }
 
+        size_t l_ndim = l_view.size();
+        size_t r_ndim = r_view.size();
+
+        if (l_ndim == 1) {
+            if (r_ndim == 1) {
+                // gevv or vector dot product
+                const ArrayData gevv_data(Shape({1}), l_dtype, l_device);
+                return std::make_shared<MatmulOp>(gevv_data, l_op, r_op);
+            }
+            // else {
+            //     //  TODO: gevm
+            // }
+        }
+        // else if (r_ndim == 1) {
+        //     // TODO: gemv
+        // }
+
         ShapeView broadcast_l_view = l_view;
         ShapeView broadcast_r_view = r_view;
-        size_t ndim = std::max(broadcast_l_view.size(), broadcast_r_view.size());
-        broadcast_l_view.insert(broadcast_l_view.begin(), ndim - broadcast_l_view.size(), 1);
-        broadcast_r_view.insert(broadcast_r_view.begin(), ndim - broadcast_r_view.size(), 1);
+        size_t broadcast_ndim = std::max(l_ndim, r_ndim);
+        broadcast_l_view.insert(broadcast_l_view.begin(), broadcast_ndim - broadcast_l_view.size(), 1);
+        broadcast_r_view.insert(broadcast_r_view.begin(), broadcast_ndim - broadcast_r_view.size(), 1);
 
-        for (size_t i = 0; i < ndim - 2; i++) {
+        for (size_t i = 0; i < broadcast_ndim - 2; i++) {
             isize shared_dim = std::max(broadcast_l_view[i], broadcast_r_view[i]);
             broadcast_l_view[i] = shared_dim;
             broadcast_r_view[i] = shared_dim;
@@ -149,10 +166,10 @@ namespace nx::primitive {
 
         OpPtr broadcast_l_op = broadcast(l_op, broadcast_l_view);
         OpPtr broadcast_r_op = broadcast(r_op, broadcast_r_view);
-        ShapeView out_view = broadcast_l_view;
-        out_view[out_view.size() - 1] = r_view[r_view.size() - 1];
-        const ArrayData out_data(Shape(out_view), l_dtype, l_device);
-        return std::make_shared<MatmulOp>(out_data, broadcast_l_op, broadcast_r_op);
+        ShapeView gemm_view = broadcast_l_view;
+        gemm_view[gemm_view.size() - 1] = r_view[r_view.size() - 1];
+        const ArrayData gemm_data(Shape(gemm_view), l_dtype, l_device);
+        return std::make_shared<MatmulOp>(gemm_data, broadcast_l_op, broadcast_r_op);
     }
 
     OpPtr iadd(OpPtr l_op, OpPtr r_op) { return in_place_binary<AddOp>(l_op, r_op); }

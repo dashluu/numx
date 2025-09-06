@@ -15,7 +15,7 @@ namespace nx::runtime::metal {
         void run_binary_kernel(OpPtr l_op, OpPtr r_op, OpPtr out_op) override;
         void run_contiguous_binary_kernel(OpPtr l_op, OpPtr r_op, OpPtr out_op);
         void run_strided_binary_kernel(OpPtr l_op, OpPtr r_op, OpPtr out_op);
-        void run_dot_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op);
+        void run_gevv_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op);
         void run_gemm2d_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op);
         void run_gemm3d_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op);
         void run_gemm_kernel(OpPtr l_op, OpPtr r_op, OpPtr out_op) override;

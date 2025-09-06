@@ -198,9 +198,24 @@ namespace nx::primitive {
         }
 
         bool matmul_broadcastable(const ShapeView &view) const {
-            isize ndim = get_ndim();
+            isize l_ndim = get_ndim();
+            isize r_ndim = view.size();
 
-            if (ndim < 2 || m_view[ndim - 1] != view[view.size() - 2]) {
+            if (l_ndim == 1) {
+                if (r_ndim == 1) {
+                    // gevv or vector dot product
+                    return m_view[0] == view[0];
+                } else {
+                    //  TODO: gevm
+                    return true;
+                }
+            } else if (r_ndim == 1) {
+                // TODO: gemv
+                return true;
+            }
+
+            // gemm or matrix multiplication for 2D and above
+            if (m_view[l_ndim - 1] != view[view.size() - 2]) {
                 return false;
             }
 

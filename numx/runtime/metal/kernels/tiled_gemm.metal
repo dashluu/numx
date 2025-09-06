@@ -17,7 +17,7 @@ void load_l_tile_2d(const device T* lhs, thread HxW &l_tile, const isize row, co
     for (ubyte j = 0; j < 4; ++j) {
         #pragma unroll
         for (ubyte k = 0; k < 4; ++k) {
-            l_tile[k][j] = metal::select(0.0f, lhs[(row + j) * K + i + k], (j < tile_height) && (k < tile_width));
+            l_tile[k][j] = metal::select(T(0), lhs[(row + j) * K + i + k], (j < tile_height) && (k < tile_width));
         }
     }
 }
@@ -28,7 +28,7 @@ void load_strided_l_tile_2d(const isize ndim, const constant isize *shape, const
     for (ubyte j = 0; j < 4; ++j) {
         #pragma unroll
         for (ubyte k = 0; k < 4; ++k) {
-            l_tile[k][j] = metal::select(0.0f, lhs[get_elm_loc((row + j) * K + i + k, ndim, shape, stride)], (j < tile_height) && (k < tile_width));
+            l_tile[k][j] = metal::select(T(0), lhs[get_elm_loc((row + j) * K + i + k, ndim, shape, stride)], (j < tile_height) && (k < tile_width));
         }
     }
 }
@@ -39,7 +39,7 @@ void load_l_tile_3d(const device T* lhs, thread HxW &l_tile, const isize batch, 
     for (ubyte j = 0; j < 4; ++j) {
         #pragma unroll
         for (ubyte k = 0; k < 4; ++k) {
-            l_tile[k][j] = metal::select(0.0f, lhs[batch * M * K + (row + j) * K + i + k], (j < tile_height) && (k < tile_width));
+            l_tile[k][j] = metal::select(T(0), lhs[batch * M * K + (row + j) * K + i + k], (j < tile_height) && (k < tile_width));
         }
     }
 }
@@ -50,7 +50,7 @@ void load_strided_l_tile_3d(const isize ndim, const constant isize *shape, const
     for (ubyte j = 0; j < 4; ++j) {
         #pragma unroll
         for (ubyte k = 0; k < 4; ++k) {
-            l_tile[k][j] = metal::select(0.0f, lhs[get_elm_loc(batch * M * K + (row + j) * K + i + k, ndim, shape, stride)], (j < tile_height) && (k < tile_width));
+            l_tile[k][j] = metal::select(T(0), lhs[get_elm_loc(batch * M * K + (row + j) * K + i + k, ndim, shape, stride)], (j < tile_height) && (k < tile_width));
         }
     }
 }
@@ -61,7 +61,7 @@ void load_r_tile_2d(const device T* rhs, thread HxW &r_tile, const isize col, co
     for (ubyte j = 0; j < 4; ++j) {
         #pragma unroll
         for (ubyte k = 0; k < 4; ++k) {
-            r_tile[k][j] = metal::select(0.0f, rhs[(i + j) * N + col + k], (j < tile_height) && (k < tile_width));
+            r_tile[k][j] = metal::select(T(0), rhs[(i + j) * N + col + k], (j < tile_height) && (k < tile_width));
         }
     }
 }
@@ -72,7 +72,7 @@ void load_r_tile_3d(const device T* rhs, thread HxW &r_tile, const isize batch, 
     for (ubyte j = 0; j < 4; ++j) {
         #pragma unroll
         for (ubyte k = 0; k < 4; ++k) {
-            r_tile[k][j] = metal::select(0.0f, rhs[batch * K * N + (i + j) * N + col + k], (j < tile_height) && (k < tile_width));
+            r_tile[k][j] = metal::select(T(0), rhs[batch * K * N + (i + j) * N + col + k], (j < tile_height) && (k < tile_width));
         }
     }
 }
@@ -83,7 +83,7 @@ void load_strided_r_tile_2d(const isize ndim, const constant isize *shape, const
     for (ubyte j = 0; j < 4; ++j) {
         #pragma unroll
         for (ubyte k = 0; k < 4; ++k) {
-            r_tile[k][j] = metal::select(0.0f, rhs[get_elm_loc((i + j) * N + col + k, ndim, shape, stride)], (j < tile_height) && (k < tile_width));
+            r_tile[k][j] = metal::select(T(0), rhs[get_elm_loc((i + j) * N + col + k, ndim, shape, stride)], (j < tile_height) && (k < tile_width));
         }
     }
 }
@@ -94,7 +94,7 @@ void load_strided_r_tile_3d(const isize ndim, const constant isize *shape, const
     for (ubyte j = 0; j < 4; ++j) {
         #pragma unroll
         for (ubyte k = 0; k < 4; ++k) {
-            r_tile[k][j] = metal::select(0.0f, rhs[get_elm_loc(batch * K * N + (i + j) * N + col + k, ndim, shape, stride)], (j < tile_height) && (k < tile_width));
+            r_tile[k][j] = metal::select(T(0), rhs[get_elm_loc(batch * K * N + (i + j) * N + col + k, ndim, shape, stride)], (j < tile_height) && (k < tile_width));
         }
     }
 }
