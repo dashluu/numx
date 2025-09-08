@@ -10,6 +10,33 @@ namespace nx::runtime::metal {
         run_gemm2d_kernel(encoder, reshaped_l_op, reshaped_r_op, out_op);
     }
 
+    void MTLRunner::run_simd_gevv_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op) {
+        const ArrayData &l_data = l_op->get_data();
+        const ArrayData &r_data = r_op->get_data();
+        const ArrayData &out_data = out_op->get_data();
+        const isize offset[] = {l_data.get_offset(), r_data.get_offset(), out_data.get_offset()};
+        encoder.encode_mtl_buffer(offset, sizeof(isize) * 3);
+        encoder.encode_view(l_data);
+        encoder.encode_view(r_data);
+        const bool strided = !l_data.is_contiguous() || !r_data.is_contiguous();
+
+        if (strided) {
+            encoder.encode_stride(l_data);
+            encoder.encode_stride(r_data);
+        }
+
+        encoder.encode_array_buffer(l_data);
+        encoder.encode_array_buffer(r_data);
+        encoder.encode_array_buffer(out_data);
+        const std::string kernel_name = (strided ? "strided_simd_gevv_" : "simd_gevv_") + l_data.get_dtype()->str();
+        const isize numel = l_data.get_numel();
+        auto grid_size = MTL::Size::Make(align_to(numel, s_simd_size), 1, 1);
+        auto threadgroup_size = MTL::Size::Make(s_max_threadgroup_size, 1, 1);
+        encoder.set_pipeline_state(kernel_name);
+        encoder.dispatch_threads(grid_size, threadgroup_size);
+        encoder.wait_to_complete();
+    }
+
     void MTLRunner::run_gemm2d_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op) {
         const ArrayData &l_data = l_op->get_data();
         const ArrayData &r_data = r_op->get_data();
@@ -46,7 +73,7 @@ namespace nx::runtime::metal {
         }
 
         auto grid_size = MTL::Size::Make(grid_width, grid_height, 1);
-        auto threadgroup_size = MTL::Size::Make(s_max_threadgroup_size, 1, 1);
+        auto threadgroup_size = MTL::Size::Make(s_threadgroup_size, 1, 1);
         encoder.set_pipeline_state(kernel_name);
         encoder.dispatch_threads(grid_size, threadgroup_size);
         encoder.wait_to_complete();
@@ -91,7 +118,7 @@ namespace nx::runtime::metal {
         }
 
         auto grid_size = MTL::Size::Make(grid_width, grid_height, batch_size);
-        auto threadgroup_size = MTL::Size::Make(s_max_threadgroup_size, 1, 1);
+        auto threadgroup_size = MTL::Size::Make(s_threadgroup_size, 1, 1);
         encoder.set_pipeline_state(kernel_name);
         encoder.dispatch_threads(grid_size, threadgroup_size);
         encoder.wait_to_complete();
@@ -104,6 +131,7 @@ namespace nx::runtime::metal {
         switch (l_op->get_data().get_ndim()) {
         case 1:
             run_gevv_kernel(encoder, l_op, r_op, out_op);
+            // run_simd_gevv_kernel(encoder, l_op, r_op, out_op);
             break;
         case 2:
             run_gemm2d_kernel(encoder, l_op, r_op, out_op);
