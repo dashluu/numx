@@ -75,6 +75,8 @@ namespace nx::runtime::metal {
     }
 
     void MTLContext::init_matmul_kernels() {
+        init_kernels("simd_gevv", DtypeCategory::Numeric);
+        init_kernels("strided_simd_gevv", DtypeCategory::Numeric);
         init_kernels("naive_gemm2d", DtypeCategory::Numeric);
         init_kernels("tiled_gemm2d", DtypeCategory::Float);
         init_kernels("naive_gemm3d", DtypeCategory::Numeric);
