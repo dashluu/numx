@@ -13,7 +13,7 @@ namespace nx::runtime::metal {
         const std::string kernel_name = std::format("{}_{}", out_op->get_opname(), in_data.get_dtype()->str());
         encoder.set_pipeline_state(kernel_name);
         const isize numel = in_data.get_numel();
-        encoder.dispatch_threads(numel, std::min(numel, s_max_threadgroup_size));
+        encoder.dispatch_threads(numel, std::min(numel, s_threadgroup_size));
         encoder.wait_to_complete();
         pool->release();
     }
@@ -37,7 +37,7 @@ namespace nx::runtime::metal {
         const std::string kernel_name = std::format("strided_{}_{}", out_op->get_opname(), in_data.get_dtype()->str());
         encoder.set_pipeline_state(kernel_name);
         const isize numel = in_data.get_numel();
-        encoder.dispatch_threads(numel, std::min(numel, s_max_threadgroup_size));
+        encoder.dispatch_threads(numel, std::min(numel, s_threadgroup_size));
         encoder.wait_to_complete();
         pool->release();
     }

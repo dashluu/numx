@@ -11,7 +11,7 @@ namespace nx::runtime::metal {
         const std::string kernel_name = "full_" + dtype->str();
         encoder.set_pipeline_state(kernel_name);
         const isize numel = data.get_numel();
-        encoder.dispatch_threads(numel, std::min(numel, s_max_threadgroup_size));
+        encoder.dispatch_threads(numel, std::min(numel, s_threadgroup_size));
         encoder.wait_to_complete();
         pool->release();
     }
@@ -26,7 +26,7 @@ namespace nx::runtime::metal {
         const std::string kernel_name = "arange_" + data.get_dtype()->str();
         encoder.set_pipeline_state(kernel_name);
         const isize numel = data.get_numel();
-        encoder.dispatch_threads(numel, std::min(numel, s_max_threadgroup_size));
+        encoder.dispatch_threads(numel, std::min(numel, s_threadgroup_size));
         encoder.wait_to_complete();
         pool->release();
     }
@@ -44,7 +44,7 @@ namespace nx::runtime::metal {
         const std::string kernel_name = "uniform_" + data.get_dtype()->str();
         encoder.set_pipeline_state(kernel_name);
         isize num_quad_words = (data.get_dtype()->get_size() * numel + 7) / 8;
-        encoder.dispatch_threads(num_quad_words, std::min(num_quad_words, s_max_threadgroup_size));
+        encoder.dispatch_threads(num_quad_words, std::min(num_quad_words, s_threadgroup_size));
         encoder.wait_to_complete();
         pool->release();
     }
