@@ -7,7 +7,8 @@ namespace nx::runtime::metal {
     class MTLRunner : public Runner {
     private:
         static constexpr isize s_simd_size = 32;
-        static constexpr isize s_max_threadgroup_size = 256;
+        static constexpr isize s_threadgroup_size = 256;
+        static constexpr isize s_max_threadgroup_size = 1024;
 
         void run_full_kernel(OpPtr op, isize constant) override;
         void run_arange_kernel(OpPtr op, isize start, isize step) override;
@@ -16,6 +17,7 @@ namespace nx::runtime::metal {
         void run_contiguous_binary_kernel(OpPtr l_op, OpPtr r_op, OpPtr out_op);
         void run_strided_binary_kernel(OpPtr l_op, OpPtr r_op, OpPtr out_op);
         void run_gevv_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op);
+        void run_simd_gevv_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op);
         void run_gemm2d_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op);
         void run_gemm3d_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op);
         void run_gemm_kernel(OpPtr l_op, OpPtr r_op, OpPtr out_op) override;
