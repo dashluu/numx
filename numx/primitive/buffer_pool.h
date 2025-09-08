@@ -41,7 +41,13 @@ namespace nx::primitive {
         isize get_capacity() const { return m_capacity; }
         isize get_block_size() const { return m_block_size; }
         bool empty() const { return m_free_blocks.empty(); }
-        BufferBlock *alloc_block() { return static_cast<BufferBlock *>(m_free_blocks.pop()); }
+
+        BufferBlock *alloc_block() {
+            BufferBlock *block = static_cast<BufferBlock *>(m_free_blocks.pop());
+            std::memset(block->get_ptr(), 0, m_block_size);
+            return block;
+        }
+
         void free_block(BufferBlock *block) { m_free_blocks.push(block); }
     };
 } // namespace nx::primitive
