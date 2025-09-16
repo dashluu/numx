@@ -17,7 +17,6 @@ namespace nx::primitive {
     public:
         BufferPool(isize capacity, isize block_size, AllocatorPtr allocator) : m_capacity(capacity), m_block_size(block_size), m_allocator(allocator) {
             m_pool = m_allocator->alloc_bytes(capacity);
-            std::memset(m_pool, 0, capacity);
 
             for (isize i = 0; i < capacity; i += block_size) {
                 BufferBlock *block = new BufferBlock(m_pool + i, block_size, this);
@@ -42,12 +41,7 @@ namespace nx::primitive {
         isize get_block_size() const { return m_block_size; }
         bool empty() const { return m_free_blocks.empty(); }
 
-        BufferBlock *alloc_block() {
-            BufferBlock *block = static_cast<BufferBlock *>(m_free_blocks.pop());
-            std::memset(block->get_ptr(), 0, m_block_size);
-            return block;
-        }
-
+        BufferBlock *alloc_block() { return static_cast<BufferBlock *>(m_free_blocks.pop()); }
         void free_block(BufferBlock *block) { m_free_blocks.push(block); }
     };
 } // namespace nx::primitive

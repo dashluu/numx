@@ -24,13 +24,13 @@ def run_random():
 
 
 def run_gevv():
-    np_a1 = np.random.randn(*[1024]).astype(np.float32)
-    np_a2 = np.random.randn(*[1024]).astype(np.float32)
+    np_a1 = np.random.randn(*[4]).astype(np.float32)
+    np_a2 = np.random.randn(*[4]).astype(np.float32)
     nx_a1 = from_numpy(np_a1)
     nx_a2 = from_numpy(np_a2)
     nx_a3 = nx_a1 @ nx_a2
     np_a3 = np_a1 @ np_a2
-    print(nx_a3.item())
+    print(nx_a3)
     print(np_a3)
 
 
@@ -77,7 +77,7 @@ def benchmark():
     # mlx
     a = mx.random.normal(shape=(size, size))
     b = mx.random.normal(shape=(size, size))
-    mx.eval(a, b)
+    # mx.eval(a, b)
     with mx.stream(mx.gpu):
         # # Warmup
         # for i in range(5):
@@ -94,6 +94,9 @@ def benchmark():
     # numx
     a = normal([size, size])
     b = normal([size, size])
+    # # Warmup
+    # c = a + b
+    # c.eval()
     start_time = time.time()
     for i in range(num_run):
         b = a @ b

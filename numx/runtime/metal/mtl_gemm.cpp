@@ -11,6 +11,8 @@ namespace nx::runtime::metal {
     }
 
     void MTLRunner::run_simd_gevv_kernel(MTLEncoder &encoder, OpPtr l_op, OpPtr r_op, OpPtr out_op) {
+        // Reset sum to 0
+        run_full_kernel(out_op, 0);
         const ArrayData &l_data = l_op->get_data();
         const ArrayData &r_data = r_op->get_data();
         const ArrayData &out_data = out_op->get_data();
