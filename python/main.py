@@ -7,6 +7,7 @@ from mnist import MnistModel, load_mnist, test_mnist, train_mnist, plot_train_an
 import numpy as np
 import torch
 import time
+import timeit
 from tqdm import tqdm
 import mlx.core as mx
 import matplotlib.pyplot as plt
@@ -49,12 +50,26 @@ def run_train_mnist():
     plot_train_and_validation_losses(train_losses, validation_losses)
 
 
-def benchmark():
-    size = 1024
-    num_run = 1
-    torch_time = 0
-    mlx_time = 0
+def time_pytorch_matmul(a: torch.Tensor, b: torch.Tensor, num_run: int):
+    for _ in range(num_run):
+        b = torch.matmul(a, b)
+    torch.mps.synchronize()
 
+
+def time_mlx_matmul(a: mx.array, b: mx.array, num_run: int):
+    with mx.stream(mx.gpu):
+        for _ in range(num_run):
+            b = mx.matmul(a, b)
+        mx.eval(b)
+
+
+def time_numx_matmul(a: Array, b: Array, num_run: int):
+    for _ in range(num_run):
+        b = a @ b
+    b.eval()
+
+
+def benchmark_matmul(size: int, num_run: int):
     print(
         f"Matrix Multiplication Comparison. Size: [{size},{size}]x[{size},{size}]. Take the sum of {num_run} trials.\n"
     )
@@ -66,50 +81,30 @@ def benchmark():
     # for i in range(5):
     #     b = torch.matmul(a, b)
     # torch.mps.synchronize()
-    start_time = time.time()
-    for i in range(num_run):
-        b = torch.matmul(a, b)
-    torch.mps.synchronize()
-    end_time = time.time()
-    torch_time = end_time - start_time
-    print(f"PyTorch GPU Time: {torch_time:.9f} seconds")
+    total_time = timeit.timeit(lambda: time_pytorch_matmul(a, b, num_run), number=num_run)
+    avg_time = total_time / num_run
+    print(f"PyTorch GPU Time: {avg_time:.4f} seconds")
 
     # mlx
     a = mx.random.normal(shape=(size, size))
     b = mx.random.normal(shape=(size, size))
     # mx.eval(a, b)
-    with mx.stream(mx.gpu):
-        # # Warmup
-        # for i in range(5):
-        #     b = mx.matmul(a, b)
-        # mx.eval(b)
-        start_time = time.time()
-        for i in range(num_run):
-            b = mx.matmul(a, b)
-        mx.eval(b)
-        end_time = time.time()
-        mlx_time = end_time - start_time
-    print(f"    mlx GPU Time: {mlx_time:.9f} seconds")
+    total_time = timeit.timeit(lambda: time_mlx_matmul(a, b, num_run), number=num_run)
+    avg_time = total_time / num_run
+    print(f"    mlx GPU Time: {avg_time:.4f} seconds")
 
     # numx
     a = normal([size, size])
     b = normal([size, size])
-    # # Warmup
-    # c = a + b
-    # c.eval()
-    start_time = time.time()
-    for i in range(num_run):
-        b = a @ b
-    b.eval()
-    end_time = time.time()
-    nx_time = end_time - start_time
-    print(f"    numx GPU Time: {nx_time:.9f} seconds")
+    total_time = timeit.timeit(lambda: time_numx_matmul(a, b, num_run), number=num_run)
+    avg_time = total_time / num_run
+    print(f"   numx GPU Time: {avg_time:.4f} seconds")
 
 
 if __name__ == "__main__":
-    enable_memory_profile()
+    # enable_memory_profile()
     # run_train_mnist()
     # run_random()
     # run_gevv()
-    benchmark()
-    save_memory_profile("memory_profile.json")
+    benchmark_matmul(256, 5)
+    # save_memory_profile("memory_profile.json")

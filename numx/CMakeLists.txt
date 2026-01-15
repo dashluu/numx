@@ -47,7 +47,7 @@ file(GLOB LIB_SRC CONFIGURE_DEPENDS
 )
 
 if(APPLE)
-    set(CMAKE_CXX_COMPILER "/opt/homebrew/Cellar/llvm/20.1.3/bin/clang++")
+    # set(CMAKE_CXX_COMPILER "/opt/homebrew/Cellar/llvm/21.1.7/bin/clang++")
     add_subdirectory(runtime/metal/kernels)
     file(GLOB MTL_HEADER CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/memory/metal/*.h"
@@ -60,7 +60,7 @@ if(APPLE)
     # set(CMAKE_BUILD_TYPE Debug)
     # add_executable(${PROJECT_NAME} main.cpp ${LIB_SRC} ${LIB_HEADER} ${MTL_SRC} ${MTL_HEADER})
     nanobind_add_module(${PROJECT_NAME} ${LIB_SRC} ${LIB_HEADER} ${MTL_SRC} ${MTL_HEADER})
-    set(MTL_CPP "${CMAKE_CURRENT_SOURCE_DIR}/runtime/metal/metal-cpp")
+    set(MTL_CPP "${CMAKE_CURRENT_SOURCE_DIR}/runtime/metal/metal-cpp 2")
     target_include_directories(${PROJECT_NAME} PRIVATE ${MTL_CPP})
     target_link_libraries(${PROJECT_NAME} PRIVATE
         "-framework Metal"

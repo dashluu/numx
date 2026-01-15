@@ -1,7 +1,7 @@
 from collections.abc import Sequence
 import enum
 
-from numpy.typing import ArrayLike
+from numpy.typing import NDArray
 
 
 class DtypeCategory(enum.Enum):
@@ -177,10 +177,10 @@ class Array:
     @grad_enabled.setter
     def grad_enabled(self, enabled: bool) -> None: ...
 
-    def numpy(self) -> ArrayLike:
+    def numpy(self) -> NDArray:
         """Convert array to numpy array"""
 
-    def torch(self) -> ArrayLike:
+    def torch(self) -> NDArray:
         """Convert array to PyTorch tensor"""
 
     def item(self) -> object:
@@ -356,5 +356,5 @@ def zeros_like(array: Array, dtype: Dtype = ..., device: str = 'mps:0') -> Array
 def ones_like(array: Array, dtype: Dtype = ..., device: str = 'mps:0') -> Array:
     """Create a new array of ones with same shape as input"""
 
-def from_numpy(array: ArrayLike) -> Array:
+def from_numpy(array: NDArray) -> Array:
     """Convert numpy array to array"""
