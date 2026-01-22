@@ -46,6 +46,30 @@ file(GLOB LIB_SRC CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/python/*.cpp"
 )
 
+file(GLOB EXE_HEADER CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/primitive/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/graph/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/memory/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/runtime/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/core/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/random/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/profiler/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/nn/*.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/optim/*.h"
+)
+
+file(GLOB EXE_SRC CONFIGURE_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/primitive/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/graph/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/memory/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/runtime/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/core/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/random/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/profiler/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/nn/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/optim/*.cpp"
+)
+
 if(APPLE)
     # set(CMAKE_CXX_COMPILER "/opt/homebrew/Cellar/llvm/21.1.7/bin/clang++")
     add_subdirectory(runtime/metal/kernels)
@@ -57,17 +81,16 @@ if(APPLE)
         "${CMAKE_CURRENT_SOURCE_DIR}/memory/metal/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/runtime/metal/*.cpp"
     )
-    # set(CMAKE_BUILD_TYPE Debug)
-    # add_executable(${PROJECT_NAME} main.cpp ${LIB_SRC} ${LIB_HEADER} ${MTL_SRC} ${MTL_HEADER})
+    set(CMAKE_BUILD_TYPE Debug)
+    add_executable(main main.cpp ${EXE_SRC} ${EXE_HEADER} ${MTL_SRC} ${MTL_HEADER})
     nanobind_add_module(${PROJECT_NAME} ${LIB_SRC} ${LIB_HEADER} ${MTL_SRC} ${MTL_HEADER})
     set(MTL_CPP "${CMAKE_CURRENT_SOURCE_DIR}/runtime/metal/metal-cpp 2")
     target_include_directories(${PROJECT_NAME} PRIVATE ${MTL_CPP})
-    target_link_libraries(${PROJECT_NAME} PRIVATE
-        "-framework Metal"
-        "-framework Foundation"
-        "-framework QuartzCore"
-    )
-    # Ensure kernels are built before your executable
+    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework Metal" "-framework Foundation" "-framework QuartzCore")
+    target_include_directories(main PRIVATE ${MTL_CPP})
+    target_link_libraries(main PRIVATE "-framework Metal" "-framework Foundation" "-framework QuartzCore")
+    # Ensure kernels are built before executable
+    add_dependencies(main mtl_kernels)
     add_dependencies(${PROJECT_NAME} mtl_kernels)
 endif()
 
