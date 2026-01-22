@@ -10,6 +10,7 @@ namespace nx::runtime {
     }
 
     Cache::~Cache() {
+        // Log profiler data before cleanup if enabled
         bool profiler_enabled = m_memory_profiler->is_enabled();
         BufferPool *pool;
 
@@ -17,6 +18,7 @@ namespace nx::runtime {
             std::println("Allocated {}B for buffer pools...", m_memory_profiler->get_pool_memory());
         }
 
+        // Free all currently used pools
         for (Resource *resource : *m_used_pools) {
             pool = static_cast<BufferPool *>(resource);
 
@@ -27,6 +29,7 @@ namespace nx::runtime {
             delete pool;
         }
 
+        // Free all available free pools organized by size
         for (const auto &[bucket, free_pools] : m_free_pools_by_size) {
             for (Resource *resource : *free_pools) {
                 pool = static_cast<BufferPool *>(resource);
@@ -54,6 +57,7 @@ namespace nx::runtime {
         auto [pool_capacity, block_size] = get_pool_and_block_size(size);
         BufferPool *pool;
 
+        // Case 1: No pool exists for this block size yet - create a new one
         if (!m_free_pools_by_size.contains(block_size)) {
             auto [iter, inserted] = m_free_pools_by_size.emplace(block_size, std::make_shared<ResourceList>());
             pool = new BufferPool(pool_capacity, block_size, m_allocator);
@@ -67,6 +71,7 @@ namespace nx::runtime {
             return pool->alloc_block();
         }
 
+        // Case 2: Pool exists but is empty - create a new pool
         ResourceListPtr free_pools = m_free_pools_by_size.at(block_size);
 
         if (free_pools->empty()) {
@@ -80,9 +85,11 @@ namespace nx::runtime {
             return pool->alloc_block();
         }
 
+        // Case 3: Available pool exists with free blocks - allocate from it
         pool = static_cast<BufferPool *>(free_pools->peek());
         BufferBlock *block = pool->alloc_block();
 
+        // If pool becomes full after this allocation, move it to used pools
         if (pool->empty()) {
             free_pools->pop();
             m_used_pools->push(pool);
@@ -102,10 +109,12 @@ namespace nx::runtime {
             throw std::invalid_argument("Attempted to free a block with no pool.");
         }
 
+        // Retrieve the free pools list for this block size and check if pool is currently full
         ResourceListPtr free_pools = m_free_pools_by_size.at(pool->get_block_size());
         bool is_empty = pool->empty();
         pool->free_block(block);
 
+        // If pool was full before freeing, move it back to the free pools list
         if (is_empty) {
             m_used_pools->unlink(pool);
             free_pools->push(pool);
