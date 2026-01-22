@@ -13,6 +13,13 @@ import mlx.core as mx
 import matplotlib.pyplot as plt
 
 
+def run_basic():
+    a = ones([2, 3, 4])
+    b = zeros([1, 3, 1])
+    c = a + b
+    print(c)
+
+
 def run_random():
     a = randbool([2, 3, 4])
     print(a)
