@@ -1,6 +1,7 @@
 #include "functional.h"
 
 namespace nx::primitive {
+    // Extracts a scalar value from a single-element array
     isize item(OpPtr op) {
         const ArrayData &data = op->get_data();
 
@@ -14,16 +15,19 @@ namespace nx::primitive {
         return data.get_dtype()->bit_cast(ptr);
     }
 
+    // Creates a new array from an existing buffer, breaking the computational graph
     OpPtr detach(OpPtr op) {
         const ArrayData &data = op->get_data();
         const ArrayBuffer &buffer = data.get_buffer();
         return from_buffer(buffer.get_ptr(), buffer.get_size(), data.get_shape(), data.get_dtype(), data.get_device());
     }
 
+    // Creates an operation node from raw buffer data
     OpPtr from_buffer(uint8_t *ptr, isize size, const Shape &shape, DtypePtr dtype, DevicePtr device) {
         return std::make_shared<Nop>(ArrayData(ptr, size, shape, dtype, device));
     }
 
+    // Array creation functions (empty, zeros, ones, arange, etc.)
     OpPtr empty(const ShapeView &view, DtypePtr dtype, DevicePtr device) { return std::make_shared<EmptyOp>(ArrayData(Shape(view), dtype, device)); }
     OpPtr empty_like(OpPtr op, DtypePtr dtype, DevicePtr device) { return empty(op->get_data().get_view(), dtype, device); }
 
@@ -39,10 +43,12 @@ namespace nx::primitive {
     OpPtr ones_like(OpPtr in_op, DtypePtr dtype, DevicePtr device) { return full_like(in_op, 1, dtype, device); }
     OpPtr ones_like(OpPtr in_op) { return full_like(in_op, 1); }
 
+    // Creates array with values from start to end with given step
     OpPtr arange(const ShapeView &view, isize start, isize step, DtypePtr dtype, DevicePtr device) {
         return std::make_shared<ArangeOp>(ArrayData(Shape(view), dtype, device), start, step);
     }
 
+    // Shape transformation functions (broadcast, slice, astype, squeeze, unsqueeze, etc.)
     OpPtr broadcast(OpPtr in_op, const ShapeView &view) {
         const ArrayData &in_data = in_op->get_data();
         const Shape &in_shape = in_data.get_shape();
@@ -81,12 +87,14 @@ namespace nx::primitive {
         return std::make_shared<BroadcastOp>(out_data, in_op, in_view, broadcast_dims);
     }
 
+    // Extracts a contiguous sub-array based on ranges
     OpPtr slice(OpPtr in_op, const RangeVector &ranges) {
         const ArrayData &in_data = in_op->get_data();
         const ArrayData out_data(in_data.get_shape().slice(ranges), in_data.get_dtype(), in_data.get_device());
         return std::make_shared<SliceOp>(out_data, in_op, ranges);
     }
 
+    // Converts array to different data type
     OpPtr astype(OpPtr in_op, DtypePtr dtype) {
         const ArrayData &in_data = in_op->get_data();
 
@@ -98,23 +106,27 @@ namespace nx::primitive {
         return std::make_shared<AstypeOp>(out_data, in_op, dtype);
     }
 
+    // Adds dimensions of size 1 at specified positions
     OpPtr unsqueeze(OpPtr in_op, const ShapeDims &dims) {
         const ArrayData &in_data = in_op->get_data();
         const ArrayData out_data(in_data.get_shape().unsqueeze(dims), in_data.get_dtype(), in_data.get_device());
         return std::make_shared<UnsqueezeOp>(out_data, in_op, dims);
     }
 
+    // Removes dimensions of size 1 at specified positions
     OpPtr squeeze(OpPtr in_op, const ShapeDims &dims) {
         const ArrayData &in_data = in_op->get_data();
         const ArrayData out_data(in_data.get_shape().squeeze(dims), in_data.get_dtype(), in_data.get_device());
         return std::make_shared<SqueezeOp>(out_data, in_op, dims);
     }
 
+    // Element-wise binary operations (add, sub, mul, div, etc.)
     OpPtr add(OpPtr l_op, OpPtr r_op) { return elmwise_binary<AddOp>(l_op, r_op); }
     OpPtr sub(OpPtr l_op, OpPtr r_op) { return elmwise_binary<SubOp>(l_op, r_op); }
     OpPtr mul(OpPtr l_op, OpPtr r_op) { return elmwise_binary<MulOp>(l_op, r_op); }
     OpPtr div(OpPtr l_op, OpPtr r_op) { return elmwise_binary<DivOp>(l_op, r_op); }
 
+    // Matrix multiplication with automatic broadcasting for batch dimensions
     OpPtr matmul(OpPtr l_op, OpPtr r_op) {
         const ArrayData &l_data = l_op->get_data();
         const ArrayData &r_data = r_op->get_data();
@@ -172,22 +184,28 @@ namespace nx::primitive {
         return std::make_shared<MatmulOp>(gemm_data, broadcast_l_op, broadcast_r_op);
     }
 
+    // In-place binary operations (iadd, isub, imul, idiv)
     OpPtr iadd(OpPtr l_op, OpPtr r_op) { return in_place_binary<AddOp>(l_op, r_op); }
     OpPtr isub(OpPtr l_op, OpPtr r_op) { return in_place_binary<SubOp>(l_op, r_op); }
     OpPtr imul(OpPtr l_op, OpPtr r_op) { return in_place_binary<MulOp>(l_op, r_op); }
     OpPtr idiv(OpPtr l_op, OpPtr r_op) { return in_place_binary<DivOp>(l_op, r_op); }
+
+    // Comparison operations (eq, neq, lt, gt, leq, geq)
     OpPtr eq(OpPtr l_op, OpPtr r_op) { return cmp<EqOp>(l_op, r_op, DtypeCategory::All); }
     OpPtr neq(OpPtr l_op, OpPtr r_op) { return cmp<NeqOp>(l_op, r_op, DtypeCategory::All); }
     OpPtr lt(OpPtr l_op, OpPtr r_op) { return cmp<LtOp>(l_op, r_op, DtypeCategory::Numeric); }
     OpPtr gt(OpPtr l_op, OpPtr r_op) { return cmp<GtOp>(l_op, r_op, DtypeCategory::Numeric); }
     OpPtr leq(OpPtr l_op, OpPtr r_op) { return cmp<LeqOp>(l_op, r_op, DtypeCategory::Numeric); }
     OpPtr geq(OpPtr l_op, OpPtr r_op) { return cmp<GeqOp>(l_op, r_op, DtypeCategory::Numeric); }
+
+    // Element-wise unary operations (sq, sqrt, neg, exp, log, recip, sin, cos)
     OpPtr minimum(OpPtr l_op, OpPtr r_op) { return elmwise_binary<MinimumOp>(l_op, r_op); }
     OpPtr maximum(OpPtr l_op, OpPtr r_op) { return elmwise_binary<MaximumOp>(l_op, r_op); }
     OpPtr sq(OpPtr in_op, bool in_place) { return unary<SqOp>(in_op, in_place); }
     OpPtr sqrt(OpPtr in_op, bool in_place) { return unary_float<SqrtOp>(in_op, in_place); }
     OpPtr neg(OpPtr in_op, bool in_place) { return unary<NegOp>(in_op, in_place); }
 
+    // Creates a deep copy of the array
     OpPtr copy(OpPtr in_op) {
         const ArrayData &in_data = in_op->get_data();
         const ArrayData out_data(Shape(in_data.get_view()), in_data.get_dtype(), in_data.get_device());
@@ -200,6 +218,7 @@ namespace nx::primitive {
     OpPtr sin(OpPtr in_op, bool in_place) { return unary_float<SinOp>(in_op, in_place); }
     OpPtr cos(OpPtr in_op, bool in_place) { return unary_float<CosOp>(in_op, in_place); }
 
+    // Shape manipulation functions (reshape, permute, transpose, flatten)
     OpPtr reshape(OpPtr in_op, const ShapeView &view) {
         const ArrayData &in_data = in_op->get_data();
 
@@ -211,26 +230,31 @@ namespace nx::primitive {
         return std::make_shared<ReshapeOp>(out_data, in_op);
     }
 
+    // Reorders dimensions according to the specified permutation
     OpPtr permute(OpPtr in_op, const ShapeDims &dims) {
         const ArrayData &in_data = in_op->get_data();
         const ArrayData out_data(in_data.get_shape().permute(dims), in_data.get_dtype(), in_data.get_device());
         return std::make_shared<PermuteOp>(out_data, in_op, dims);
     }
 
+    // Transposes the array by swapping two dimensions
     OpPtr transpose(OpPtr in_op, isize start_dim, isize end_dim) {
         const ArrayData &in_data = in_op->get_data();
         const ShapeDims &transpose_dims = in_data.get_shape().transpose(start_dim, end_dim);
         return permute(in_op, transpose_dims);
     }
 
+    // Collapses a range of dimensions into a single dimension
     OpPtr flatten(OpPtr in_op, isize start_dim, isize end_dim) {
         const ArrayData &in_data = in_op->get_data();
         const ShapeView &flattened_view = in_data.get_shape().flatten(start_dim, end_dim);
         return reshape(in_op, flattened_view);
     }
 
+    // Reduction operations (sum, mean, max, min, argmax, argmin)
     OpPtr sum(OpPtr in_op, const ShapeDims &dims) { return reduce<SumOp>(in_op, dims, in_op->get_data().get_dtype(), DtypeCategory::Numeric); }
 
+    // Computes the mean by summing and dividing by the number of reduced elements
     OpPtr mean(OpPtr in_op, const ShapeDims &dims) {
         OpPtr sum_op = sum(in_op, dims);
         isize numel;
@@ -250,6 +274,7 @@ namespace nx::primitive {
     OpPtr argmax(OpPtr in_op, const ShapeDims &dims) { return reduce<ArgmaxOp>(in_op, dims, &i32, DtypeCategory::Numeric); }
     OpPtr argmin(OpPtr in_op, const ShapeDims &dims) { return reduce<ArgminOp>(in_op, dims, &i32, DtypeCategory::Numeric); }
 
+    // Expands reduced dimensions back to their original size for gradient computation
     OpPtr expand(OpPtr in_op, const ShapeView &reduce_operand_view, const ShapeDims &remaining_dims, const ShapeDims &reduce_dims) {
         // TODO: check if remaining_dims and reduce_dims are valid?
         isize reduce_numel = std::accumulate(reduce_dims.begin(), reduce_dims.end(), 1ll, [&](isize acc, isize dim) { return acc * reduce_operand_view[dim]; });

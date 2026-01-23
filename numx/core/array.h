@@ -12,7 +12,7 @@ namespace nx::core {
         GraphPtr m_graph = nullptr;
         RunnerPtr m_runner = nullptr;
 
-        void set_parameter(bool is_param) { m_op->get_data().set_parameter(is_param); }
+        void set_parameter(bool is_parameter) { m_op->get_data().is_parameter = is_parameter; }
         const std::string &get_device_name() const { return m_op->get_data().get_device_name(); }
         DeviceContextPtr get_device_context() const { return nx::core::get_device_context(get_device_name()); }
         RuntimeContextPtr get_runtime_context() const { return get_device_context()->get_runtime_context(); }
@@ -20,14 +20,8 @@ namespace nx::core {
         GraphBuilder get_graph_builder() const { return get_device_context()->get_graph_builder(); }
 
     public:
-        explicit Array(OpPtr op) {
-            if (op == nullptr) {
-                throw std::invalid_argument("Expected non-null operator.");
-            }
-
-            m_op = op;
-        }
-
+        Array() = default;
+        explicit Array(OpPtr op) { m_op = op; }
         Array(const Array &) = default;
         Array(Array &&) noexcept = default;
         virtual ~Array();
@@ -58,7 +52,7 @@ namespace nx::core {
         bool is_grad_enabled() const { return m_op->is_grad_enabled(); }
         // This can only be used before compilation or forwarding, otherwise, there is no effect
         void enable_grad(bool enabled) { m_op->enable_grad(enabled); }
-        bool is_parameter() const { return m_op->get_data().is_parameter(); }
+        bool is_parameter() const { return m_op->get_data().is_parameter; }
         bool is_contiguous() const { return get_data().is_contiguous(); }
 
         isize item() {

@@ -17,9 +17,10 @@ namespace nx::primitive {
         DtypePtr m_dtype;
         DevicePtr m_device;
         std::optional<ArrayBuffer> m_buffer;
-        bool m_is_param = false;
 
     public:
+        bool is_parameter;
+
         ArrayData(const Shape &shape, DtypePtr dtype, DevicePtr device) : m_id(s_id_gen.next()), m_shape(shape), m_dtype(dtype), m_device(device) {}
 
         ArrayData(uint8_t *ptr, isize size, const Shape &shape, DtypePtr dtype, DevicePtr device) : m_id(s_id_gen.next()), m_shape(shape), m_dtype(dtype), m_device(device) {
@@ -56,8 +57,6 @@ namespace nx::primitive {
         const ArrayBuffer &get_buffer() const { return m_buffer.value(); }
         bool is_buffer_valid() const { return m_buffer.has_value(); }
         void invalidate_buffer() { m_buffer.reset(); }
-        bool is_parameter() const { return m_is_param; }
-        void set_parameter(bool is_param) { m_is_param = is_param; }
         bool is_contiguous() const { return m_shape.is_contiguous(); }
         // TODO: handle more cases to reduce copying?
         bool copy_when_reshape(const ShapeView &view) const { return !is_contiguous(); }

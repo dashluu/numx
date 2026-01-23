@@ -11,7 +11,7 @@ namespace nx::core {
             for (auto iter = m_graph->fw_begin(); iter != m_graph->fw_end(); ++iter) {
                 ArrayData &data = (*iter)->get_data();
 
-                if (!data.is_parameter() && data.is_buffer_valid()) {
+                if (!data.is_parameter && data.is_buffer_valid()) {
                     const ArrayBuffer &buffer = data.get_buffer();
 
                     if (!buffer.is_view()) {

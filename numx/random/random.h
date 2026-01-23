@@ -31,16 +31,7 @@ namespace nx::random {
         return Array(nx::graph::normal(view, rand_key_gen, mean, std, dtype, device));
     }
 
-    inline Array kaiming_uniform(const ShapeView &view, DtypePtr dtype = &f32, const std::string &device_name = default_device_name) {
-        if (!dtype->is_float()) {
-            throw IncompatDtypeForRandomFunction("kaiming_uniform", "float", dtype->str());
-        }
-
-        auto [fan_in, fan_out] = compute_fan_in_and_fan_out(view);
-        float low = -std::sqrt(6.0f / fan_in);
-        float high = std::sqrt(6.0f / fan_in);
-        return uniform(view, low, high, dtype, device_name);
-    }
+    Array kaiming_uniform(const ShapeView &view, DtypePtr dtype = &f32, const std::string &device_name = default_device_name);
 
     template <IntegerType T>
     Array randint(const ShapeView &view, T low = T(0), T high = T(10), DtypePtr dtype = &i32, const std::string &device_name = default_device_name) {
