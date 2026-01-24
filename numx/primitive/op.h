@@ -70,13 +70,13 @@ namespace nx::primitive {
         OpPtr m_grad = nullptr;
         OpPtr m_partial_grad = nullptr;
         // Note: m_grad_enabled cannot be used to set gradient flow once the computational graph is compiled or forwarded
-        bool m_grad_enabled;
+        bool m_grad_enabled = false;
 
         OpPtr nonconst_from_this() const { return std::const_pointer_cast<Op>(std::static_pointer_cast<const Op>(shared_from_this())); }
         OpPtr detach_this() const;
 
     public:
-        explicit Op(const ArrayData &data) : m_data(data) { m_grad_enabled = m_data.get_dtype()->is_float(); }
+        explicit Op(const ArrayData &data) : m_data(data) {}
         Op(const Op &) = delete;
         Op(Op &&) noexcept = delete;
         virtual ~Op() = default;
@@ -194,7 +194,10 @@ namespace nx::primitive {
         bool m_in_place;
 
     public:
-        UnaryOp(const ArrayData &data, OpPtr operand, bool in_place) : Op(data), m_operand(operand), m_in_place(in_place) {}
+        UnaryOp(const ArrayData &data, OpPtr operand, bool in_place) : Op(data), m_operand(operand), m_in_place(in_place) {
+            m_grad_enabled = operand->is_grad_enabled() || operand->get_data().is_parameter;
+        }
+
         Optype get_optype() const override { return Optype::UNARY; }
         const std::string optype_str() const override { return "unary"; }
         OpPtr get_operand() { return m_operand; }
@@ -212,7 +215,10 @@ namespace nx::primitive {
         BinaryMode m_mode;
 
     public:
-        BinaryOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, BinaryMode mode) : Op(data), m_lhs(lhs), m_rhs(rhs), m_mode(mode) {}
+        BinaryOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, BinaryMode mode) : Op(data), m_lhs(lhs), m_rhs(rhs), m_mode(mode) {
+            m_grad_enabled = lhs->is_grad_enabled() || rhs->is_grad_enabled() || lhs->get_data().is_parameter || rhs->get_data().is_parameter;
+        }
+
         Optype get_optype() const override { return Optype::BINARY; }
         const std::string optype_str() const override { return "binary"; }
         OpPtr get_lhs() { return m_lhs; }
@@ -245,7 +251,10 @@ namespace nx::primitive {
         OpPtr m_operand;
 
     public:
-        TransformOp(const ArrayData &data, OpPtr operand) : Op(data), m_operand(operand) {}
+        TransformOp(const ArrayData &data, OpPtr operand) : Op(data), m_operand(operand) {
+            m_grad_enabled = operand->is_grad_enabled() || operand->get_data().is_parameter;
+        }
+
         Optype get_optype() const override { return Optype::TRANSFORM; }
         const std::string optype_str() const override { return "transform"; }
         OpPtr get_operand() { return m_operand; }
@@ -262,7 +271,10 @@ namespace nx::primitive {
         ShapeDims m_reduce_dims;
 
     public:
-        ReduceOp(const ArrayData &data, OpPtr operand, const ShapeDims &remaining_dims, const ShapeDims &reduce_dims) : Op(data), m_operand(operand), m_remaining_dims(remaining_dims), m_reduce_dims(reduce_dims) {}
+        ReduceOp(const ArrayData &data, OpPtr operand, const ShapeDims &remaining_dims, const ShapeDims &reduce_dims) : Op(data), m_operand(operand), m_remaining_dims(remaining_dims), m_reduce_dims(reduce_dims) {
+            m_grad_enabled = operand->is_grad_enabled() || operand->get_data().is_parameter;
+        }
+
         Optype get_optype() const override { return Optype::REDUCE; }
         const std::string optype_str() const override { return "reduce"; }
         OpPtr get_operand() { return m_operand; }

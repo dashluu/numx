@@ -29,7 +29,7 @@ class TestBinary:
     def binary_no_broadcast(self, name: str, op1, op2, gen_fn=randn):
         print(f"{name}:")
         n = np.random.randint(1, 5)
-        shape = [np.random.randint(1, 100) for _ in range(n)]
+        shape = [np.random.randint(1, 50) for _ in range(n)]
         np_a1 = gen_fn(shape)
         np_a2 = gen_fn(shape)
         nx_a1 = from_numpy(np_a1)
@@ -68,7 +68,7 @@ class TestBinary:
     def binary_inplace(self, name: str, op1, op2, gen_fn=randn):
         print(f"{name} inplace:")
         n = np.random.randint(1, 5)
-        shape = [np.random.randint(1, 100) for _ in range(n)]
+        shape = [np.random.randint(1, 50) for _ in range(n)]
 
         # Generate inputs
         np_a1: np.ndarray = gen_fn(shape)

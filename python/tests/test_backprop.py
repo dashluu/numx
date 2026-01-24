@@ -27,10 +27,15 @@ class TestBackprop:
         nx_a1 = from_numpy(np_a1)
         nx_a2 = from_numpy(np_a2)
         nx_a3 = nx_a1 + nx_a2
+        nx_a3.grad_enabled = True
         nx_a4 = nx_a1 * nx_a2
+        nx_a4.grad_enabled = True
         nx_a5 = nx_a3 + nx_a4
+        nx_a5.grad_enabled = True
         nx_a6 = nx_a3 * nx_a4
+        nx_a6.grad_enabled = True
         nx_a7 = nx_a5 + nx_a6
+        nx_a7.grad_enabled = True
         nx_a8 = nx_a7.sum()
         nx_a8.backward()
         t1 = torch.from_numpy(np_a1).requires_grad_(True)
@@ -60,10 +65,15 @@ class TestBackprop:
 
         # Implementation: log(exp(x) * x) / x
         nx_a1 = from_numpy(np_a1)
+        nx_a1.grad_enabled = True
         nx_a2 = nx_a1.exp()
+        nx_a2.grad_enabled = True
         nx_a3 = nx_a2 * nx_a1
+        nx_a3.grad_enabled = True
         nx_a4 = nx_a3.log()
+        nx_a4.grad_enabled = True
         nx_a5 = nx_a4 / nx_a1
+        nx_a5.grad_enabled = True
         nx_a6 = nx_a5.sum()
         nx_a6.backward()
 
@@ -95,13 +105,21 @@ class TestBackprop:
 
         # numx implementation
         nx_a1 = from_numpy(np_a1)
+        nx_a1.grad_enabled = True
         nx_a2 = from_numpy(np_a2)
+        nx_a2.grad_enabled = True
         nx_a3 = nx_a1.log()
+        nx_a3.grad_enabled = True
         nx_a4 = nx_a2.exp()
+        nx_a4.grad_enabled = True
         nx_a5 = nx_a3 * nx_a4
+        nx_a5.grad_enabled = True
         nx_a6 = nx_a1 / nx_a2
+        nx_a6.grad_enabled = True
         nx_a7 = nx_a5 + nx_a6
+        nx_a7.grad_enabled = True
         nx_a8 = nx_a7.maximum(nx_a6)
+        nx_a8.grad_enabled = True
         nx_a9 = nx_a8.sum()
         nx_a9.backward()
 
@@ -141,12 +159,19 @@ class TestBackprop:
 
         # numx implementation: log(exp(x1/x2) * recip(x1))
         nx_a1 = from_numpy(np_a1)
+        nx_a1.grad_enabled = True
         nx_a2 = from_numpy(np_a2)
+        nx_a2.grad_enabled = True
         nx_a3 = nx_a1 / nx_a2
+        nx_a3.grad_enabled = True
         nx_a4 = nx_a3.exp()
+        nx_a4.grad_enabled = True
         nx_a5 = nx_a1.recip()
+        nx_a5.grad_enabled = True
         nx_a6 = nx_a4 * nx_a5
+        nx_a6.grad_enabled = True
         nx_a7 = nx_a6.log()
+        nx_a7.grad_enabled = True
         nx_a8 = nx_a7.sum()
         nx_a8.backward()
 
@@ -182,12 +207,19 @@ class TestBackprop:
 
         # numx implementation: sqrt(x^2) + x^2/sqrt(x)
         nx_a1 = from_numpy(np_a1)
+        nx_a1.grad_enabled = True
         nx_a2 = nx_a1.sq()
+        nx_a2.grad_enabled = True
         nx_a3 = nx_a2.sqrt()
+        nx_a3.grad_enabled = True
         nx_a4 = nx_a1.sq()
+        nx_a4.grad_enabled = True
         nx_a5 = nx_a1.sqrt()
+        nx_a5.grad_enabled = True
         nx_a6 = nx_a4 / nx_a5
+        nx_a6.grad_enabled = True
         nx_a7 = nx_a3 + nx_a6
+        nx_a7.grad_enabled = True
         nx_a8 = nx_a7.sum()
         nx_a8.backward()
 
@@ -226,17 +258,29 @@ class TestBackprop:
         # numx implementation
         # f(x1, x2) = log(sqrt(x1^2) * exp(x2/x1)) + (x1 * sqrt(x2))^2
         nx_a1 = from_numpy(np_a1)
+        nx_a1.grad_enabled = True
         nx_a2 = from_numpy(np_a2)
+        nx_a2.grad_enabled = True
         nx_a3 = nx_a1.sq()
+        nx_a3.grad_enabled = True
         nx_a4 = nx_a3.sqrt()
+        nx_a4.grad_enabled = True
         nx_a5 = nx_a2 / nx_a1
+        nx_a5.grad_enabled = True
         nx_a6 = nx_a5.exp()
+        nx_a6.grad_enabled = True
         nx_a7 = nx_a4 * nx_a6
+        nx_a7.grad_enabled = True
         nx_a8 = nx_a7.minimum(nx_a4)
+        nx_a8.grad_enabled = True
         nx_a9 = nx_a8.log()
+        nx_a9.grad_enabled = True
         nx_a10 = nx_a2.sqrt()
+        nx_a10.grad_enabled = True
         nx_a11 = nx_a1 * nx_a10
+        nx_a11.grad_enabled = True
         nx_a12 = nx_a11.sq()
+        nx_a12.grad_enabled = True
         nx_a13 = nx_a9 + nx_a12
         nx_a14 = nx_a13.sum()
         nx_a14.backward()
@@ -292,7 +336,9 @@ class TestBackprop:
 
         # numx implementation
         nx_a1 = from_numpy(x.numpy())
+        nx_a1.grad_enabled = True
         nx_a2 = from_numpy(y.numpy())
+        nx_a2.grad_enabled = True
         nx_a3 = nx_a1.permute([2, 0, 1]) * nx_a2
         nx_a4 = nx_a3.sum()
         nx_a4.backward()
@@ -317,6 +363,7 @@ class TestBackprop:
 
         # numx implementation
         nx_a1 = from_numpy(x.numpy())
+        nx_a1.grad_enabled = True
         nx_a2 = nx_a1.permute([0, 2, 1, 3]).reshape([8, 3, 5])  # (2,4,3,5)  # (8,3,5)
         nx_a3 = nx_a2.exp()
         nx_a4 = nx_a3.sum()
@@ -344,7 +391,9 @@ class TestBackprop:
 
         # numx implementation
         nx_a1 = from_numpy(x.numpy())
+        nx_a1.grad_enabled = True
         nx_a2 = from_numpy(y.numpy())
+        nx_a2.grad_enabled = True
         nx_a3 = nx_a1.permute([0, 2, 1, 3]).reshape([8, 3, 5]) @ nx_a2  # (2,4,3,5)  # (8,3,5)  # (8,3,2)
         nx_a4 = nx_a3.exp()
         nx_a5 = nx_a4.sum()
@@ -371,6 +420,7 @@ class TestBackprop:
 
         # numx implementation
         nx_a1 = from_numpy(x.numpy())
+        nx_a1.grad_enabled = True
         nx_a2 = nx_a1[1:3, ::2, ::1]  # Basic slicing
         nx_a3 = nx_a2.sum()
         nx_a3.backward()
@@ -392,6 +442,7 @@ class TestBackprop:
 
         # numx implementation
         nx_a1 = from_numpy(x.numpy())
+        nx_a1.grad_enabled = True
         nx_a2 = nx_a1[::2, 1:3]  # Slice first
         nx_a3 = nx_a2.exp()  # Then unary op
         nx_a4 = nx_a3.sum()
@@ -418,7 +469,9 @@ class TestBackprop:
 
         # numx implementation
         nx_a1 = from_numpy(x.numpy())
+        nx_a1.grad_enabled = True
         nx_a2 = from_numpy(y.numpy())
+        nx_a2.grad_enabled = True
         nx_a3 = nx_a1[::2] * nx_a2  # Slice and multiply
         nx_a4 = nx_a3.sum()
         nx_a4.backward()
@@ -442,6 +495,7 @@ class TestBackprop:
 
         # numx implementation
         nx_a1 = from_numpy(x.numpy())
+        nx_a1.grad_enabled = True
         nx_a2 = nx_a1[1:4, ::2]  # First slice
         nx_a3 = nx_a2[:, 1::2]  # Second slice
         nx_a4 = nx_a3.sum()
@@ -468,7 +522,9 @@ class TestBackprop:
 
         # numx implementation
         nx_a1 = from_numpy(x.numpy())
+        nx_a1.grad_enabled = True
         nx_a2 = from_numpy(y.numpy())
+        nx_a2.grad_enabled = True
         nx_a3 = nx_a1[::2, :, ::2]  # Initial slice
         nx_a4 = nx_a3.exp()  # Unary op
         nx_a5 = nx_a4 * nx_a2  # Binary op
@@ -501,8 +557,11 @@ class TestBackprop:
         np_a2 = np.random.randn(10, 784).astype(np.float32)
         np_a3 = np.random.randn(10).astype(np.float32)
         nx_a1 = from_numpy(np_a1)
+        nx_a1.grad_enabled = True
         nx_a2 = from_numpy(np_a2)
+        nx_a2.grad_enabled = True
         nx_a3 = from_numpy(np_a3)
+        nx_a3.grad_enabled = True
         nx_a4 = nx_a1 @ nx_a2.transpose(-2, -1) + nx_a3
         nx_a5 = nx_a4.sum()
         nx_a5.backward()

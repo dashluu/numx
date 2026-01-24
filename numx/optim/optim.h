@@ -2,6 +2,7 @@
 
 #include "../core/functional.h"
 #include "../nn/parameter.h"
+#include "../nn/parameter_state.h"
 
 namespace nx::optim {
     using namespace nx::core;
@@ -10,7 +11,7 @@ namespace nx::optim {
     class Optimizer {
     protected:
         float m_learning_rate;
-        ArrayVector m_params;
+        ParameterVector m_params;
         ArrayVector m_grads;
 
     public:
@@ -20,13 +21,8 @@ namespace nx::optim {
         virtual ~Optimizer() = default;
         Optimizer &operator=(const Optimizer &) = delete;
         Optimizer &operator=(Optimizer &&) noexcept = delete;
-        virtual void forward() = 0;
-        void update(const ParameterPtrVector &params);
-    };
-
-    class GradientDescent : public Optimizer {
-    public:
-        explicit GradientDescent(float learning_rate = 1e-3) : Optimizer(learning_rate) {}
-        void forward() override;
+        virtual void init_single(Parameter &param, ParameterStatePtr state) = 0;
+        virtual void apply_single(Parameter &param, Array &grad, ParameterStatePtr state) = 0;
+        void update(const ParameterVector &params, const ParameterStatePtrVector &states);
     };
 } // namespace nx::optim

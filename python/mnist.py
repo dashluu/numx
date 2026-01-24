@@ -66,7 +66,9 @@ def try_train_mnist(
     return losses
 
 
-def train_mnist_epoch(train_loader: DataLoader, model: MnistModel, loss_fn, optimizer: optim.Optimizer) -> float:
+def train_mnist_epoch(
+    train_loader: DataLoader, model: MnistModel, loss_fn, optimizer: optim.Optimizer, states: list[nn.ParameterState]
+) -> float:
     mean_loss = 0
     for torch_input, torch_label in tqdm(train_loader):
         np_input = torch_input.numpy()
@@ -77,7 +79,7 @@ def train_mnist_epoch(train_loader: DataLoader, model: MnistModel, loss_fn, opti
         loss: Array = loss_fn(logits, nx_label)
         mean_loss += loss.item()
         loss.backward()
-        optimizer.update(model.parameters())
+        optimizer.update(model.parameters(), states)
     mean_loss /= len(train_loader)
     return mean_loss
 
@@ -110,9 +112,10 @@ def train_mnist(
     epochs=3,
 ) -> tuple[list[float], list[float]]:
     train_losses, validation_losses = [], []
+    states = [nn.ParameterVState() for _ in model.parameters()]
     for i in range(epochs):
         print(f"Epoch {i + 1}:")
-        mean_loss = train_mnist_epoch(train_loader, model, loss_fn, optimizer)
+        mean_loss = train_mnist_epoch(train_loader, model, loss_fn, optimizer, states)
         train_losses.append(mean_loss)
         print(f"Training loss: {mean_loss}")
         mean_loss, accuracy = test_mnist(validation_loader, model, loss_fn)

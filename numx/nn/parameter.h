@@ -8,6 +8,8 @@ namespace nx::nn {
 
     struct Parameter : public Array {
     public:
+        Parameter() = default;
+
         Parameter(const ShapeView &shape, DtypePtr dtype = &f32, const std::string &device_name = default_device_name) : Array(nx::graph::empty(shape, dtype, nx::core::get_device(device_name))) {
             set_parameter(true);
         }
@@ -21,7 +23,5 @@ namespace nx::nn {
         Parameter &operator=(Parameter &&) noexcept = default;
     };
 
-    using ParameterPtr = std::shared_ptr<Parameter>;
     using ParameterVector = std::vector<Parameter>;
-    using ParameterPtrVector = std::vector<ParameterPtr>;
 } // namespace nx::nn

@@ -55,6 +55,7 @@ class TestBasicNN:
     def test_relu(self):
         np_a1 = np.random.randn(64, 10).astype(np.float32)
         nx_a1 = from_numpy(np_a1)
+        nx_a1.grad_enabled = True
         t1 = torch.from_numpy(np_a1)
         t1.requires_grad_(True)
         nx_a2 = nn.relu(nx_a1)
@@ -77,6 +78,7 @@ class TestBasicNN:
     def test_softmax(self):
         np_a1 = np.random.randn(64, 10).astype(np.float32)
         nx_a1 = from_numpy(np_a1)
+        nx_a1.grad_enabled = True
         t1 = torch.from_numpy(np_a1)
         t1.requires_grad_(True)
         nx_a2 = nn.softmax(nx_a1)
@@ -92,6 +94,7 @@ class TestBasicNN:
         np_input = np.random.randn(64, 10).astype(np.float32)
         np_label = np.random.randint(0, 10, (64,), dtype=np.int32)
         nx_input = from_numpy(np_input)
+        nx_input.grad_enabled = True
         torch_input = torch.from_numpy(np_input)
         torch_input.requires_grad_(True)
         nx_label = from_numpy(np_label)
@@ -112,6 +115,10 @@ class TestBasicNN:
         nx_input = from_numpy(np_input)
         nx_label = from_numpy(np_label)
         nx_model = MnistModel()
+        nx_model.linear1.weight.grad_enabled = True
+        nx_model.linear1.bias.grad_enabled = True
+        nx_model.linear2.weight.grad_enabled = True
+        nx_model.linear2.bias.grad_enabled = True
 
         # PyTorch implementation
         torch_model = torch.nn.Sequential(torch.nn.Linear(784, 128), torch.nn.ReLU(), torch.nn.Linear(128, 10))
@@ -156,6 +163,10 @@ class TestBasicNN:
 
     def test_multipass_with_optimizer(self):
         nx_model = MnistModel()
+        nx_model.linear1.weight.grad_enabled = True
+        nx_model.linear1.bias.grad_enabled = True
+        nx_model.linear2.weight.grad_enabled = True
+        nx_model.linear2.bias.grad_enabled = True
         torch_model = torch.nn.Sequential(torch.nn.Linear(784, 128), torch.nn.ReLU(), torch.nn.Linear(128, 10))
 
         w1: torch.Tensor = nx_model.linear1.weight.torch()
@@ -169,7 +180,7 @@ class TestBasicNN:
         torch_model[2].bias.data.copy_(b2)
         nx_loss_fn = nn.cross_entropy_loss
         torch_loss_fn = torch.nn.CrossEntropyLoss()
-        nx_optimizer = optim.GradientDescent(lr=1)
+        nx_optimizer = optim.SGD(lr=1)
         torch_optimizer = torch.optim.SGD(torch_model.parameters(), lr=1, momentum=0, weight_decay=0)
         passes = 4
 
@@ -206,7 +217,7 @@ class TestBasicNN:
             # print(torch_model[0].weight.grad)
 
             # Update parameters
-            nx_optimizer.update(nx_model.parameters())
+            nx_optimizer.update(nx_model.parameters(), [])
             torch_optimizer.step()
 
             # print(nx_model.linear1.weight.torch())

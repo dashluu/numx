@@ -1,7 +1,7 @@
 #pragma once
 
 #include "../nn/linear.h"
-#include "../optim/optim.h"
+#include "../optim/sgd.h"
 #include "../profiler/profiler.h"
 #include "../random/random.h"
 #include <nanobind/nanobind.h>

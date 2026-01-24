@@ -12,7 +12,11 @@ namespace nx::core {
         GraphPtr m_graph = nullptr;
         RunnerPtr m_runner = nullptr;
 
-        void set_parameter(bool is_parameter) { m_op->get_data().is_parameter = is_parameter; }
+        void set_parameter(bool is_parameter) {
+            m_op->enable_grad(is_parameter);
+            m_op->get_data().is_parameter = is_parameter;
+        }
+
         const std::string &get_device_name() const { return m_op->get_data().get_device_name(); }
         DeviceContextPtr get_device_context() const { return nx::core::get_device_context(get_device_name()); }
         RuntimeContextPtr get_runtime_context() const { return get_device_context()->get_runtime_context(); }
@@ -222,9 +226,7 @@ namespace nx::core {
         Array astype(DtypePtr dtype) const { return Array(nx::graph::astype(m_op, dtype)); }
     };
 
-    using ArrayPtr = std::shared_ptr<Array>;
     using ArrayVector = std::vector<Array>;
-    using ArrayPtrVector = std::vector<ArrayPtr>;
 } // namespace nx::core
 
 namespace std {

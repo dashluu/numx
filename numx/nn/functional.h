@@ -31,6 +31,14 @@ namespace nx::nn {
         return (x.unsqueeze() == classes).astype(&i32);
     }
 
+    inline Array sigmoid(const Array &x) {
+        return 1 / (1 + (-x).exp());
+    }
+
+    inline Array tanh(const Array &x) {
+        return (x.exp() - (-x).exp()) / (x.exp() + (-x).exp());
+    }
+
     inline Array softmax(const Array &x, isize dim) {
         ShapeDims dims;
         isize ndim = x.get_ndim();

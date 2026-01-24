@@ -168,6 +168,13 @@ NB_MODULE(numx, m) {
     m_nn.def("softmax", &nxn::softmax, "x"_a, "dim"_a = -1, "Compute softmax for input array");
     m_nn.def("cross_entropy_loss", &nxn::cross_entropy_loss, "x"_a, "y"_a, "Compute cross-entropy loss between input x and target y");
 
+    nb::class_<nxn::ParameterState>(m_nn, "ParameterState")
+        .def(nb::init<>(), "Parameter state");
+
+    nb::class_<nxn::ParameterVState, nxn::ParameterState>(m_nn, "ParameterVState")
+        .def_rw("v", &nxn::ParameterVState::v, "Parameter velocity")
+        .def(nb::init<>(), "Parameter V-state");
+
     nb::class_<nxn::Parameter, nxc::Array>(m_nn, "Parameter")
         .def(nb::init<const nxp::ShapeView &, nxp::DtypePtr, const std::string &>(), "view"_a, "dtype"_a = &nxp::f32, "device"_a = nxp::default_device_name, "Module parameter")
         .def(nb::init<const nxc::Array &>(), "array"_a, "Module parameter");
@@ -187,12 +194,13 @@ NB_MODULE(numx, m) {
         .def_prop_ro("bias", &nxn::Linear::get_bias, "Get linear layer bias");
 
     nb::class_<nxo::Optimizer, nxb::PyOptimizer>(m_optim, "Optimizer")
-        .def(nb::init<float>(), "lr"_a = 1e-3, "Base optimizer")
-        .def("forward", &nxo::Optimizer::forward, "Parameters update function")
-        .def("update", &nxo::Optimizer::update, "params"_a, "Update module parameters");
+        .def(nb::init<float>(), "lr"_a, "Base optimizer")
+        .def("init_single", &nxo::Optimizer::init_single, "param"_a, "state"_a, "Initialize state for a single parameter")
+        .def("apply_single", &nxo::Optimizer::apply_single, "param"_a, "grad"_a, "state"_a, "Update function for a single parameter")
+        .def("update", &nxo::Optimizer::update, "params"_a, "states"_a, "Update module parameters");
 
-    nb::class_<nxo::GradientDescent, nxo::Optimizer>(m_optim, "GradientDescent")
-        .def(nb::init<float>(), "lr"_a = 1e-3, "Gradient Descent optimizer");
+    nb::class_<nxo::SGD, nxo::Optimizer>(m_optim, "SGD")
+        .def(nb::init<float, float, float, float, bool>(), "lr"_a, "momentum"_a = 0.0, "weight_decay"_a = 0.0, "dampening"_a = 0.0, "nesterov"_a = false, "Stochastic Gradient Descent optimizer");
 
     m_profiler.def("enable_memory_profile", &nxf::enable_memory_profile, "Enable memory profiling");
     m_profiler.def("enable_device_memory_profile", &nxf::enable_device_memory_profile, "device_name"_a, "Enable device memory profiling");

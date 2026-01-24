@@ -1,7 +1,7 @@
 from numx.core import Array, f32, b8, i32, from_numpy, full, zeros, ones
 from numx.random import normal, randint, uniform, randbool
 from numx.nn import Linear, cross_entropy_loss
-from numx.optim import GradientDescent
+from numx.optim import SGD
 from numx.profiler import enable_memory_profile, save_memory_profile
 from mnist import MnistModel, load_mnist, test_mnist, train_mnist, plot_train_and_validation_losses
 import numpy as np
@@ -46,7 +46,7 @@ def run_train_mnist():
     train_loader, validation_loader, test_loader = load_mnist()
     model = MnistModel()
     loss_fn = cross_entropy_loss
-    optimizer = GradientDescent(lr=1e-3)
+    optimizer = SGD(lr=1e-3, momentum=0.9, nesterov=True)
     start_time = time.perf_counter()
     train_losses, validation_losses = train_mnist(train_loader, validation_loader, model, loss_fn, optimizer)
     end_time = time.perf_counter()
@@ -109,9 +109,9 @@ def benchmark_matmul(size: int, num_run: int):
 
 
 if __name__ == "__main__":
-    # enable_memory_profile()
-    # run_train_mnist()
+    enable_memory_profile()
+    run_train_mnist()
     # run_random()
     # run_gevv()
-    benchmark_matmul(256, 5)
+    # benchmark_matmul(256, 5)
     # save_memory_profile("memory_profile.json")

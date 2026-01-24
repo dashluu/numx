@@ -22,6 +22,21 @@ def softmax(x: numx.core.Array, dim: int = -1) -> numx.core.Array:
 def cross_entropy_loss(x: numx.core.Array, y: numx.core.Array) -> numx.core.Array:
     """Compute cross-entropy loss between input x and target y"""
 
+class ParameterState:
+    def __init__(self) -> None:
+        """Parameter state"""
+
+class ParameterVState(ParameterState):
+    def __init__(self) -> None:
+        """Parameter V-state"""
+
+    @property
+    def v(self) -> numx.core.Array:
+        """Parameter velocity"""
+
+    @v.setter
+    def v(self, arg: numx.core.Array, /) -> None: ...
+
 class Parameter(numx.core.Array):
     @overload
     def __init__(self, view: Sequence[int], dtype: numx.core.Dtype = ..., device: str = 'mps:0') -> None:

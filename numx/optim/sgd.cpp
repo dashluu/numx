@@ -1,45 +1,48 @@
 #include "sgd.h"
 
 namespace nx::optim {
-    void SGD::forward() {
-        if (!m_initialized) {
-            // Initialize v's to 0's
-            for (auto &param : m_params) {
-                m_v[param.get_id()] = zeros_like(param);
-            }
+    void SGD::init_single(Parameter &param, ParameterStatePtr state) {
+        // Initialize velocity state for momentum-based updates
+        ParameterVStatePtr v_state = std::static_pointer_cast<ParameterVState>(state);
+        v_state->v = zeros_like(param);
+        v_state->v.eval();
+    }
 
-            m_initialized = true;
-        }
+    void SGD::apply_single(Parameter &param, Array &grad, ParameterStatePtr state) {
+        ParameterVStatePtr v_state = std::static_pointer_cast<ParameterVState>(state);
 
+        // Apply weight decay regularization
         if (m_weight_decay != 0.0f) {
-            for (size_t i = 0; i < m_params.size(); i++) {
-                m_grads[i] += m_weight_decay * m_params[i];
-            }
+            grad += m_weight_decay * param;
         }
 
+        // Standard gradient descent without momentum
         if (m_momentum <= 0.0f) {
-            // Use regular GD if no momentum
-            for (size_t i = 0; i < m_params.size(); i++) {
-                m_params[i] -= m_learning_rate * m_grads[i];
-            }
-
+            param -= m_learning_rate * grad;
             return;
         }
 
-        for (size_t i = 0; i < m_params.size(); i++) {
-            ArrayId id = m_params[i].get_id();
-            m_v[id] = m_momentum * m_v[id];
+        // Accumulate velocity with momentum decay
+        // Prevent the state from being a part of the computational graph
+        Array v = m_momentum * v_state->v.detach();
+        Array w;
 
-            if (m_dampening > 0.0f) {
-                m_v[id] += (1 - m_dampening) * m_grads[i];
-            }
-
-            if (m_nesterov) {
-                m_v[id] = m_momentum * m_v[id] + m_grads[i];
-            }
-
-            m_params[i] -= m_learning_rate * m_v[id];
+        // Apply dampening to reduce initial momentum effect
+        if (m_dampening > 0.0f) {
+            v += (1 - m_dampening) * grad;
+        } else {
+            v += grad;
         }
+
+        // Nesterov accelerated gradient: look ahead before applying momentum
+        if (m_nesterov) {
+            w = m_momentum * v + grad;
+        } else {
+            w = v;
+        }
+
+        // Apply parameter update
+        param -= m_learning_rate * w;
     }
 
 } // namespace nx::optim
