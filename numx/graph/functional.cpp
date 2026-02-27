@@ -1,6 +1,6 @@
 #include "functional.h"
 
-namespace nx::primitive {
+namespace nx::graph {
     // Extracts a scalar value from a single-element array
     isize item(OpPtr op) {
         const ArrayData &data = op->get_data();
@@ -299,4 +299,4 @@ namespace nx::primitive {
         out_op = permute(out_op, out_view);
         return out_op;
     }
-} // namespace nx::primitive
+} // namespace nx::graph

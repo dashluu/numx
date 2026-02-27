@@ -1,8 +1,8 @@
 #pragma once
 
-#include "array_iter.h"
+#include "node.h"
 
-namespace nx::primitive {
+namespace nx::graph {
     enum struct Opcode {
         NOP,
         EMPTY,
@@ -43,9 +43,7 @@ namespace nx::primitive {
         MIN,
         ARGMAX,
         ARGMIN,
-        ASTYPE,
-        // Used to get the number of enums
-        COUNT
+        ASTYPE
     };
 
     enum struct Optype {
@@ -62,7 +60,7 @@ namespace nx::primitive {
         MATMUL
     };
 
-    struct Op : public std::enable_shared_from_this<Op> {
+    struct Op : public Node {
         using OpPtr = std::shared_ptr<Op>;
 
     protected:
@@ -71,17 +69,14 @@ namespace nx::primitive {
         OpPtr m_partial_grad = nullptr;
         // Note: m_grad_enabled cannot be used to set gradient flow once the computational graph is compiled or forwarded
         bool m_grad_enabled = false;
+        bool m_graph_break;
+        bool m_in_kernel;
 
         OpPtr nonconst_from_this() const { return std::const_pointer_cast<Op>(std::static_pointer_cast<const Op>(shared_from_this())); }
         OpPtr detach_this() const;
 
     public:
-        explicit Op(const ArrayData &data) : m_data(data) {}
-        Op(const Op &) = delete;
-        Op(Op &&) noexcept = delete;
-        virtual ~Op() = default;
-        Op &operator=(const Op &) = delete;
-        Op &operator=(Op &&) noexcept = delete;
+        Op(const ArrayData &data, bool graph_break, bool in_kernel = false) : Node(NodeKind::Op), m_data(data), m_graph_break(graph_break), m_in_kernel(in_kernel) {}
         virtual Opcode get_opcode() const = 0;
         virtual Optype get_optype() const = 0;
         virtual const std::string optype_str() const = 0;
@@ -110,16 +105,15 @@ namespace nx::primitive {
         void isub_grad(OpPtr grad);
         void slice_grad(OpPtr grad, const RangeVector &ranges);
         virtual void grad_fn() const {}
-        virtual const std::string str() const { return std::format("{}: {}, view: ({}), dtype: {}", m_data.get_id(), get_opname(), join_nums(m_data.get_view()), m_data.get_dtype()->str()); }
-        virtual const std::string dump() const { return std::format("{}: {}\\nView: ({})\\nDtype: {}", m_data.get_id(), get_opname(), join_nums(m_data.get_view()), m_data.get_dtype()->str()); }
-        friend std::ostream &operator<<(std::ostream &os, OpPtr op) { return os << op->str(); }
+        const std::string str() const override { return std::format("{}: {}, view: ({}), dtype: {}", m_data.get_id(), get_opname(), join_nums(m_data.get_view()), m_data.get_dtype()->str()); }
+        const std::string dump() const override { return std::format("{}: {}\\nView: ({})\\nDtype: {}", m_data.get_id(), get_opname(), join_nums(m_data.get_view()), m_data.get_dtype()->str()); }
     };
 
     using OpPtr = std::shared_ptr<Op>;
 
     struct InitializerOp : public Op {
     public:
-        explicit InitializerOp(const ArrayData &data) : Op(data) {}
+        explicit InitializerOp(const ArrayData &data) : Op(data, true) {}
         Optype get_optype() const override { return Optype::INITIALIZER; }
         const std::string optype_str() const override { return "initializer"; }
     };
@@ -194,7 +188,7 @@ namespace nx::primitive {
         bool m_in_place;
 
     public:
-        UnaryOp(const ArrayData &data, OpPtr operand, bool in_place) : Op(data), m_operand(operand), m_in_place(in_place) {
+        UnaryOp(const ArrayData &data, OpPtr operand, bool in_place) : Op(data, false), m_operand(operand), m_in_place(in_place) {
             m_grad_enabled = operand->is_grad_enabled() || operand->get_data().is_parameter;
         }
 
@@ -215,7 +209,7 @@ namespace nx::primitive {
         BinaryMode m_mode;
 
     public:
-        BinaryOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, BinaryMode mode) : Op(data), m_lhs(lhs), m_rhs(rhs), m_mode(mode) {
+        BinaryOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, BinaryMode mode, bool graph_break) : Op(data, graph_break), m_lhs(lhs), m_rhs(rhs), m_mode(mode) {
             m_grad_enabled = lhs->is_grad_enabled() || rhs->is_grad_enabled() || lhs->get_data().is_parameter || rhs->get_data().is_parameter;
         }
 
@@ -235,7 +229,7 @@ namespace nx::primitive {
         bool m_in_place;
 
     public:
-        ElmwiseBinaryOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, bool in_place) : BinaryOp(data, lhs, rhs, BinaryMode::ELMWISE), m_in_place(in_place) {}
+        ElmwiseBinaryOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, bool in_place) : BinaryOp(data, lhs, rhs, BinaryMode::ELMWISE, false), m_in_place(in_place) {}
         bool is_in_place() const { return m_in_place; }
         const std::string str() const override { return std::format("{}, in-place: {}", BinaryOp::str(), m_in_place); }
         const std::string dump() const override { return std::format("{}\\nIn-place: {}", BinaryOp::dump(), m_in_place); }
@@ -243,7 +237,7 @@ namespace nx::primitive {
 
     struct CmpOp : public BinaryOp {
     public:
-        CmpOp(const ArrayData &data, OpPtr lhs, OpPtr rhs) : BinaryOp(data, lhs, rhs, BinaryMode::CMP) {}
+        CmpOp(const ArrayData &data, OpPtr lhs, OpPtr rhs) : BinaryOp(data, lhs, rhs, BinaryMode::CMP, false) {}
     };
 
     struct TransformOp : public Op {
@@ -251,7 +245,7 @@ namespace nx::primitive {
         OpPtr m_operand;
 
     public:
-        TransformOp(const ArrayData &data, OpPtr operand) : Op(data), m_operand(operand) {
+        TransformOp(const ArrayData &data, OpPtr operand) : Op(data, true), m_operand(operand) {
             m_grad_enabled = operand->is_grad_enabled() || operand->get_data().is_parameter;
         }
 
@@ -271,7 +265,7 @@ namespace nx::primitive {
         ShapeDims m_reduce_dims;
 
     public:
-        ReduceOp(const ArrayData &data, OpPtr operand, const ShapeDims &remaining_dims, const ShapeDims &reduce_dims) : Op(data), m_operand(operand), m_remaining_dims(remaining_dims), m_reduce_dims(reduce_dims) {
+        ReduceOp(const ArrayData &data, OpPtr operand, const ShapeDims &remaining_dims, const ShapeDims &reduce_dims) : Op(data, true), m_operand(operand), m_remaining_dims(remaining_dims), m_reduce_dims(reduce_dims) {
             m_grad_enabled = operand->is_grad_enabled() || operand->get_data().is_parameter;
         }
 
@@ -307,7 +301,12 @@ namespace nx::primitive {
     struct MulOp : public ElmwiseBinaryOp {
     public:
         inline static const std::string s_opname = "mul";
-        MulOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, bool in_place) : ElmwiseBinaryOp(data, lhs, rhs, in_place) {}
+
+        MulOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, bool in_place) : ElmwiseBinaryOp(data, lhs, rhs, in_place) {
+            lhs->m_in_kernel = true;
+            rhs->m_in_kernel = true;
+        }
+
         Opcode get_opcode() const override { return Opcode::MUL; }
         const std::string &get_opname() const override { return s_opname; }
         void grad_fn() const override;
@@ -316,7 +315,12 @@ namespace nx::primitive {
     struct DivOp : public ElmwiseBinaryOp {
     public:
         inline static const std::string s_opname = "div";
-        DivOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, bool in_place) : ElmwiseBinaryOp(data, lhs, rhs, in_place) {}
+
+        DivOp(const ArrayData &data, OpPtr lhs, OpPtr rhs, bool in_place) : ElmwiseBinaryOp(data, lhs, rhs, in_place) {
+            lhs->m_in_kernel = true;
+            rhs->m_in_kernel = true;
+        }
+
         Opcode get_opcode() const override { return Opcode::DIV; }
         const std::string &get_opname() const override { return s_opname; }
         void grad_fn() const override;
@@ -391,7 +395,7 @@ namespace nx::primitive {
     struct MatmulOp : public BinaryOp {
     public:
         inline static const std::string s_opname = "matmul";
-        MatmulOp(const ArrayData &data, OpPtr lhs, OpPtr rhs) : BinaryOp(data, lhs, rhs, BinaryMode::MATMUL) {}
+        MatmulOp(const ArrayData &data, OpPtr lhs, OpPtr rhs) : BinaryOp(data, lhs, rhs, BinaryMode::MATMUL, true) {}
         Opcode get_opcode() const override { return Opcode::MATMUL; }
         const std::string &get_opname() const override { return s_opname; }
         void grad_fn() const override;
@@ -402,7 +406,11 @@ namespace nx::primitive {
     struct SqOp : public UnaryOp {
     public:
         inline static const std::string s_opname = "sq";
-        SqOp(const ArrayData &data, OpPtr operand, bool in_place) : UnaryOp(data, operand, in_place) {}
+
+        SqOp(const ArrayData &data, OpPtr operand, bool in_place) : UnaryOp(data, operand, in_place, true) {
+            operand->m_in_kernel = true;
+        }
+
         Opcode get_opcode() const override { return Opcode::SQ; }
         const std::string &get_opname() const override { return s_opname; }
         void grad_fn() const override;
@@ -411,7 +419,7 @@ namespace nx::primitive {
     struct SqrtOp : public UnaryOp {
     public:
         inline static const std::string s_opname = "sqrt";
-        SqrtOp(const ArrayData &data, OpPtr operand, bool in_place) : UnaryOp(data, operand, in_place) {}
+        SqrtOp(const ArrayData &data, OpPtr operand, bool in_place) : UnaryOp(data, operand, in_place, true, true) {}
         Opcode get_opcode() const override { return Opcode::SQRT; }
         const std::string &get_opname() const override { return s_opname; }
         void grad_fn() const override;
@@ -420,7 +428,7 @@ namespace nx::primitive {
     struct NegOp : public UnaryOp {
     public:
         inline static const std::string s_opname = "neg";
-        NegOp(const ArrayData &data, OpPtr operand, bool in_place) : UnaryOp(data, operand, in_place) {}
+        NegOp(const ArrayData &data, OpPtr operand, bool in_place) : UnaryOp(data, operand, in_place, false) {}
         Opcode get_opcode() const override { return Opcode::NEG; }
         const std::string &get_opname() const override { return s_opname; }
         void grad_fn() const override;
@@ -429,7 +437,7 @@ namespace nx::primitive {
     struct CopyOp : public UnaryOp {
     public:
         inline static const std::string s_opname = "copy";
-        CopyOp(const ArrayData &data, OpPtr operand) : UnaryOp(data, operand, false) {}
+        CopyOp(const ArrayData &data, OpPtr operand) : UnaryOp(data, operand, false, false) {}
         Opcode get_opcode() const override { return Opcode::COPY; }
         const std::string &get_opname() const override { return s_opname; }
         void grad_fn() const override;
@@ -440,7 +448,7 @@ namespace nx::primitive {
     struct ExpOp : public UnaryOp {
     public:
         inline static const std::string s_opname = "exp";
-        ExpOp(const ArrayData &data, OpPtr operand, bool in_place) : UnaryOp(data, operand, in_place) {}
+        ExpOp(const ArrayData &data, OpPtr operand, bool in_place) : UnaryOp(data, operand, in_place, false) {}
         Opcode get_opcode() const override { return Opcode::EXP; }
         const std::string &get_opname() const override { return s_opname; }
         void grad_fn() const override;
@@ -631,12 +639,12 @@ namespace nx::primitive {
         Opcode get_opcode() const override { return Opcode::ARGMIN; }
         const std::string &get_opname() const override { return s_opname; }
     };
-} // namespace nx::primitive
+} // namespace nx::graph
 
 namespace std {
     template <>
-    struct formatter<nx::primitive::OpPtr> : formatter<string> {
-        auto format(nx::primitive::OpPtr op, format_context &ctx) const {
+    struct formatter<nx::graph::OpPtr> : formatter<string> {
+        auto format(nx::graph::OpPtr op, format_context &ctx) const {
             return formatter<string>::format(op->str(), ctx);
         }
     };

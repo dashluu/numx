@@ -1,7 +1,6 @@
-#include "op.h"
 #include "functional.h"
 
-namespace nx::primitive {
+namespace nx::graph {
     void Op::zero_grad() {
         if (!m_grad) {
             m_grad = zeros_like(nonconst_from_this());
@@ -297,4 +296,4 @@ namespace nx::primitive {
             m_operand->iadd_grad(mul(astype(mask, m_operand->get_data().get_dtype()), expand(m_grad, operand_view, m_remaining_dims, m_reduce_dims)));
         }
     }
-} // namespace nx::primitive
+} // namespace nx::graph

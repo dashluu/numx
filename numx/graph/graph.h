@@ -1,11 +1,8 @@
 #pragma once
 
-#include "../primitive/functional.h"
+#include "functional.h"
 
 namespace nx::graph {
-    using namespace nx::utils;
-    using namespace nx::primitive;
-
     class Graph : public std::enable_shared_from_this<Graph> {
     protected:
         OpPtr m_output;

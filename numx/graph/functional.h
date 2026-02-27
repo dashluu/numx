@@ -3,7 +3,7 @@
 #include "op.h"
 #include "random.h"
 
-namespace nx::primitive {
+namespace nx::graph {
     isize item(OpPtr op);
     OpPtr detach(OpPtr op);
     OpPtr from_buffer(uint8_t *ptr, isize size, const Shape &shape, DtypePtr dtype, DevicePtr device);
@@ -318,4 +318,4 @@ namespace nx::primitive {
         out_op = std::make_shared<O>(out_data, in_op, remaining_dims, reduce_dims);
         return out_op;
     }
-} // namespace nx::primitive
+} // namespace nx::graph
